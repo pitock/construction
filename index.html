@@ -74,11 +74,18 @@ const db={"items": [{"id": 5, "sec": "총론", "term": 0, "type": "단답형", "
 const Q=db.items,M=new Map(Q.map(x=>[x.id,x])),tabs=['모의시험','집중학습','단원 연습','주관식'],terms=['중간고사','기말고사'],forms=['혼합형','객관식','주관식'],focus=['맞춤형 종합학습','개인 취약문제','미풀이 문제'],kinds=['전체',...new Set(Q.filter(x=>!x.opts).map(x=>x.type))];
 let state={},tab=0,term=0,form=0,style=0,unit='전체',kind=0,random=false,historyOK=true;
 try{state=JSON.parse(localStorage.getItem(key))||{}}catch{}
+let pref=null;
+try{pref=JSON.parse(localStorage.getItem(key+'.focus'))}catch{}
+function rememberFocus(){
+ if(tab!==1)return;
+ pref={term,style,form};
+ try{localStorage.setItem(key+'.focus',JSON.stringify(pref))}catch{}
+}
 let H=state.book||{},r=state.run,old=state.last;
 function wSave(){try{localStorage.setItem(key,JSON.stringify({run:r,book:H,last:old}))}catch{if(historyOK)alert('이 브라우저에서는 기록을 저장할 수 없습니다.');historyOK=false}}
 const b=(a,l,c='primary')=>btn(a,l,c),fmt=x=>Number(x.toFixed(2)),num=(n)=>String.fromCharCode(9312+n),mist=x=>H[x.id]?.last<1;
-const picks=(a,L,sel)=>'<div class="picks">'+L.map((x,i)=>b(a+i,x,i===sel?'on':'')).join('')+'</div>';
-function pool(){return Q.filter(x=>x.term===term&&(tab!==2||unit==='전체'||unit===x.sec)&&(tab!==3||!x.opts&&(!kind||kinds[kind]===x.type))&&((tab!==0&&tab!==2)||!form||!!x.opts===(form===1)))}
+const picks=(a,L,sel)=>'<div class="picks">'+L.map((x,i)=>'<button data-act="'+a+i+'" aria-pressed="'+(i===sel)+'" class="'+(i===sel?'on':'')+'">'+x+'</button>').join('')+'</div>';
+function pool(){return Q.filter(x=>x.term===term&&(tab!==2||unit==='전체'||unit===x.sec)&&(tab!==3||!x.opts&&(!kind||kinds[kind]===x.type))&&(tab===3||!form||!!x.opts===(form===1)))}
 const split=L=>[L.filter(x=>x.opts),L.filter(x=>!x.opts)];
 function sample(L,n){
  if(tab!==1)return shuffle(L).slice(0,n);
@@ -97,8 +104,8 @@ function home(top=true){
  html+='<div class="seg">'+tabs.map((x,i)=>'<button class="'+(tab===i?'sel':'')+'" aria-pressed="'+(tab===i)+'" data-act="tab'+i+'">'+x+'</button>').join('')+'</div>';
  if(!tab)html+='<h2 class="scope">시험 범위</h2>'+terms.map((t,i)=>{
  let [m,w]=split(Q.filter(x=>x.term===i));return '<button class="exam" data-act="term'+i+'" aria-pressed="'+(term===i)+'"><span class="marker">0'+(i+1)+'</span><span><span class="title"><strong>'+t+'</strong><em>객관 '+m.length+' · 주관 '+w.length+'</em></span><small>'+(i?'창호공사부터 기타까지':'총론부터 도배공사까지')+'</small></span><i></i></button>'}).join('');
- else html+=picks('term',terms,term);
- if(tab===1)html+=picks('style',focus,style)+'<p class="smallnote">이 기기의 기록 기준 · '+['유형별 취약 6문제와 미풀이 4문제를 우선 출제합니다.','자주 틀린 문제를 우선 출제하고 3번 연속 맞히면 취약 목록에서 제외합니다.','아직 풀지 않은 문제를 우선 출제합니다.'][style]+' 부족한 만큼 같은 범위에서 무작위로 채웁니다.</p>';
+ else html+=(tab===1?'<h2 class="scope">시험 범위</h2>':'')+picks('term',terms,term);
+ if(tab===1)html+='<h2 class="scope">학습 방식</h2>'+picks('style',['맞춤형 종합','개인 취약','미풀이'],style)+'<h2 class="scope">문제 유형</h2>'+picks('form',forms,form)+'<p class="smallnote">이 기기의 기록 기준 · '+[(form?'취약 12문제와 미풀이 8문제':'객관식과 주관식 각각 취약 6문제와 미풀이 4문제')+'를 우선 출제합니다.','자주 틀린 문제를 우선 출제하고 3번 연속 맞히면 취약 목록에서 제외합니다.','아직 풀지 않은 문제를 우선 출제합니다.'][style]+' 부족한 만큼 선택한 범위와 유형에서 무작위로 채웁니다.</p>';
  if(tab===2)html+='<section class="panel"><div class="cats">'+units.map((x,i)=>b('unit'+i,x,'cat '+(x===unit?'active':''))).join('')+'</div></section>';
  if(tab===3)html+='<section class="panel"><label>문제 유형<select class="wField" id="kind">'+kinds.map((x,i)=>'<option value="'+i+'" '+(kind===i?'selected':'')+'>'+x+' · '+Q.filter(q=>!q.opts&&q.term===term&&(!i||q.type===x)).length+'문제</option>').join('')+'</select></label></section>';
  if(!tab||tab===2)html+=picks('form',forms,form);
@@ -168,11 +175,19 @@ app.onclick=e=>{
  if(a==='wrong'){let L=Q.filter(mist);if(!L.length)return alert('저장된 오답이 없습니다.');return begin(shuffle(L).slice(0,20),'오답 노트',true)}
  if(a==='retry')return begin(retryList(),'오답 복습',true);
  if(a==='start')return begin(pool(),terms[term]+(tab?' · '+(tab===2&&unit!=='전체'?unit:tabs[tab]):''));
- if(a==='tab'){tab=i;form=kind=style=0;unit='전체';return home()}
- if(a==='term'){term=i;unit='전체';kind=0;return home(false)}
- if(a==='form'){form=i;return home(false)}
+ if(a==='tab'){
+  tab=i;form=kind=style=0;unit='전체';
+  if(tab===1&&pref){
+   if(terms[pref.term])term=pref.term;
+   if(focus[pref.style])style=pref.style;
+   if(forms[pref.form])form=pref.form;
+  }
+  return home()
+ }
+ if(a==='term'){term=i;unit='전체';kind=0;rememberFocus();return home(false)}
+ if(a==='form'){form=i;rememberFocus();return home(false)}
  if(a==='unit'){unit=['전체',...new Set(Q.filter(x=>x.term===term).map(x=>x.sec))][i];return home(false)}
- if(a==='style'){style=i;return home(false)}
+ if(a==='style'){style=i;rememberFocus();return home(false)}
  if(a==='mix'){random=!random;return home(false)}
  if(a==='next')return next();
  let q=M.get(r.ids[r.i]);
