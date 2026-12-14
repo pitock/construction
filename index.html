@@ -37,6 +37,8 @@ main.mc{padding:max(4px,env(safe-area-inset-top)) clamp(12px,3.6vw,20px) max(8px
 .mc.tight .images img{max-height:12vh}.mc.tight .num{width:25px;height:25px}
 @media(max-width:355px){.mc .reply .primary{font-size:14px;padding:5px 10px}.mc .reply svg{display:none}.mc .feedback{font-size:14px}.mc header b{font-size:14px}}
 .seg:not(.fTerms) button{font-size:clamp(12px,3.5vw,14px);letter-spacing:-.05em}.focusHero h1{font-size:clamp(19px,5vw,23px)}.focusHero>svg{opacity:.55;width:38%}.fCounts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}.fCounts div{color:#3c5a4f;background:white;border:1px solid #dff0ea;border-radius:12px;text-align:center;font-size:12px;padding:8px 1px}.fCounts b{display:block;color:#14533d;font-size:16px}.exam.fPick{margin:7px 0;padding:11px 12px;gap:4px}.fPick i{flex:none}.fPick strong{font-size:16px}.fPick small{font-size:13px;line-height:1.4}.fTerms{margin-top:10px}.fTerms button.sel{color:white;background:#1e835f}.focusResult{padding:12px 0;color:#1e4e3d;line-height:1.6;font-size:14px}.figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.figures>div{background:white;border-radius:10px;text-align:center;padding:6px}.figures img{display:block;max-height:92px!important;margin:4px auto!important;object-fit:contain}.grade .picks{display:grid;grid-template-columns:repeat(3,1fr)}.grade .picks button{min-height:44px}.hero{background:linear-gradient(115deg,#073e31,#08634a);isolation:isolate}.hero svg{opacity:.72;pointer-events:none}.hero h1{font-size:clamp(21px,6vw,25px)}.hero p,.eyebrow{color:#cff5df}.seg button{padding:10px 2px;font-size:clamp(12px,3.6vw,15px);white-space:nowrap}.duo,.picks{display:flex;gap:7px;margin:10px 0;flex-wrap:wrap}.duo>div,.picks button{background:white;border:1px solid #d5e5df;border-radius:12px;padding:10px;flex:1;color:#415e55;font-size:13px}.duo b{display:block;color:#07563e;font-size:18px}.picks button{min-width:64px;padding:10px 6px;white-space:nowrap;font-weight:650}.picks .on{background:#09513c;color:white}.picks button:disabled{opacity:.4}.exam small{white-space:normal;line-height:1.6}.given,#wKey,.txt,.prompt{overflow-wrap:anywhere;white-space:pre-line}.given img,#wKey img{max-width:100%;vertical-align:middle;max-height:180px;cursor:zoom-in}.wLine{display:flex;gap:8px;align-items:center}.wLine .wField{flex:1;min-width:0}.wLine span{width:auto}.picks.seq button{min-width:42px;font-size:19px}.wHint{margin-top:10px}.opt.right{border-color:#148254;background:#e5f9eb}.opt.wrong{border-color:#c24f41;background:#fff1ed}.smallnote{line-height:1.55}.segment{display:flex;gap:5px;margin:12px 0}.segment span{flex:1;border-radius:8px;padding:7px;background:#e3ede9;font-size:12px;text-align:center}.segment .on{background:#094d39;color:#fff}.reply .primary{margin-top:8px}.wField{font-size:16px}#paper{touch-action:none;width:100%;background:white;border-radius:12px}.grade{padding:12px;background:#fff;border-radius:12px;margin-top:10px}.grade .picks button{min-width:40px}.grade b{color:#09523a}.results{font-variant-numeric:tabular-nums}.opts .opt{height:auto}.seg{display:grid;grid-template-columns:repeat(4,1fr)}.foot{line-height:1.6}.exam>span:nth-child(2){flex:1;min-width:0}.panel select{margin-top:6px}.exam em{white-space:nowrap}.exam .title{flex-wrap:wrap}.row b{overflow-wrap:anywhere}
+
+.availability{background:#fff6e4;color:#72450d;padding:10px 14px;border-radius:11px;font-size:14px;line-height:1.55;margin:10px 0}.picks button:disabled{cursor:default;background:#edf1ef;color:#73817c;opacity:.75}
 </style></head>
 <body><main id="app"></main><script>
 const app=document.getElementById('app'), key='construction.2027.v1', icon=(p,size=20)=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+p+'"/></svg>';
@@ -84,8 +86,13 @@ function rememberFocus(){
 let H=state.book||{},r=state.run,old=state.last;
 function wSave(){try{localStorage.setItem(key,JSON.stringify({run:r,book:H,last:old}))}catch{if(historyOK)alert('이 브라우저에서는 기록을 저장할 수 없습니다.');historyOK=false}}
 const b=(a,l,c='primary')=>btn(a,l,c),fmt=x=>Number(x.toFixed(2)),num=(n)=>String.fromCharCode(9312+n),mist=x=>H[x.id]?.last<1;
-const picks=(a,L,sel)=>'<div class="picks">'+L.map((x,i)=>'<button data-act="'+a+i+'" aria-pressed="'+(i===sel)+'" class="'+(i===sel?'on':'')+'">'+x+'</button>').join('')+'</div>';
-function pool(){return Q.filter(x=>x.term===term&&(tab!==2||unit==='전체'||unit===x.sec)&&(tab!==3||!x.opts&&(!kind||kinds[kind]===x.type))&&(tab===3||!form||!!x.opts===(form===1)))}
+const picks=(a,L,sel,only=0)=>'<div class="picks">'+L.map((x,i)=>'<button '+(only&&only!==i?'disabled ':'')+'data-act="'+a+i+'" aria-pressed="'+(i===sel)+'" class="'+(i===sel?'on':'')+'">'+x+'</button>').join('')+'</div>';
+function availableForm(){
+ if(tab===3)return 2;
+ const scope=Q.filter(x=>x.term===term&&(tab!==2||unit==='전체'||unit===x.sec));
+ return !scope.length?0:scope.every(x=>x.opts)?1:scope.every(x=>!x.opts)?2:0
+}
+function pool(){const active=availableForm()||form;return Q.filter(x=>x.term===term&&(tab!==2||unit==='전체'||unit===x.sec)&&(tab!==3||!x.opts&&(!kind||kinds[kind]===x.type))&&(tab===3||!active||!!x.opts===(active===1)))}
 const split=L=>[L.filter(x=>x.opts),L.filter(x=>!x.opts)];
 function sample(L,n){
  if(tab!==1)return shuffle(L).slice(0,n);
@@ -98,6 +105,7 @@ function plan(L){
  return [m,n-m]
 }
 function home(top=true){
+ let only=tab===3?0:availableForm(),active=only||form;
  let L=pool(),[a,z]=plan(L),n=a+z,units=['전체',...new Set(Q.filter(x=>x.term===term).map(x=>x.sec))],wrong=Q.filter(mist);
  let title=tab===0?'시공학 모의시험':tab===1?focus[style]:tabs[tab],html='<header>'+brand+b('wrong','오답 노트 · '+wrong.length,'link')+'</header><section class="hero">'+art+'<div class="eyebrow">CONSTRUCTION　/　2027</div><h1>'+title+'</h1><p>'+(n?n+'문제 · 100점 만점':'선택 범위에 문항이 없습니다')+'</p></section>';
  if(r)html+=b('resume','이어서 풀기 · '+r.name+' '+(r.i+1)+' / '+r.ids.length,'secondary');
@@ -105,14 +113,16 @@ function home(top=true){
  if(!tab)html+='<h2 class="scope">시험 범위</h2>'+terms.map((t,i)=>{
  let [m,w]=split(Q.filter(x=>x.term===i));return '<button class="exam" data-act="term'+i+'" aria-pressed="'+(term===i)+'"><span class="marker">0'+(i+1)+'</span><span><span class="title"><strong>'+t+'</strong><em>객관 '+m.length+' · 주관 '+w.length+'</em></span><small>'+(i?'창호공사부터 기타까지':'총론부터 도배공사까지')+'</small></span><i></i></button>'}).join('');
  else html+=(tab===1?'<h2 class="scope">시험 범위</h2>':'')+picks('term',terms,term);
- if(tab===1)html+='<h2 class="scope">학습 방식</h2>'+picks('style',['맞춤형 종합','개인 취약','미풀이'],style)+'<h2 class="scope">문제 유형</h2>'+picks('form',forms,form)+'<p class="smallnote">이 기기의 기록 기준 · '+[(form?'취약 12문제와 미풀이 8문제':'객관식과 주관식 각각 취약 6문제와 미풀이 4문제')+'를 우선 출제합니다.','자주 틀린 문제를 우선 출제하고 3번 연속 맞히면 취약 목록에서 제외합니다.','아직 풀지 않은 문제를 우선 출제합니다.'][style]+' 부족한 만큼 선택한 범위와 유형에서 무작위로 채웁니다.</p>';
+ if(tab===1)html+='<h2 class="scope">학습 방식</h2>'+picks('style',['맞춤형 종합','개인 취약','미풀이'],style)+'<h2 class="scope">문제 유형</h2>'+picks('form',forms,active,only)+'<p class="smallnote">이 기기의 기록 기준 · '+[(active?'취약 12문제와 미풀이 8문제':'객관식과 주관식 각각 취약 6문제와 미풀이 4문제')+'를 우선 출제합니다.','자주 틀린 문제를 우선 출제하고 3번 연속 맞히면 취약 목록에서 제외합니다.','아직 풀지 않은 문제를 우선 출제합니다.'][style]+' 부족한 만큼 선택한 범위와 유형에서 무작위로 채웁니다.</p>';
  if(tab===2)html+='<section class="panel"><div class="cats">'+units.map((x,i)=>b('unit'+i,x,'cat '+(x===unit?'active':''))).join('')+'</div></section>';
  if(tab===3)html+='<section class="panel"><label>문제 유형<select class="wField" id="kind">'+kinds.map((x,i)=>'<option value="'+i+'" '+(kind===i?'selected':'')+'>'+x+' · '+Q.filter(q=>!q.opts&&q.term===term&&(!i||q.type===x)).length+'문제</option>').join('')+'</select></label></section>';
- if(!tab||tab===2)html+=picks('form',forms,form);
+ if(!tab||tab===2)html+=picks('form',forms,active,only);
+ if(only)html+='<div role="status" class="availability"><strong>'+forms[3-only]+' 예상문제가 없습니다.</strong><br>'+ (tab===2&&unit!=='전체'?unit:terms[term])+'에서는 '+forms[only]+'만 풀 수 있습니다.</div>';
+ if(tab===3&&!n)html+='<div role="status" class="availability">'+terms[term]+' 범위에 '+kinds[kind]+' 예상문제가 없습니다.</div>';
  if(n)html+='<div class="duo">'+[a,z].map((x,i)=>x?'<div>'+forms[i+1]+' · '+x+'문제<b>'+fmt(100*x/n)+'점</b></div>':'').join('')+'</div>';
  if(z)html+='<p class="smallnote">주관식은 항목별 부분점수를 반영합니다. 서술형과 작도는 원문 답안으로 직접 채점합니다.</p>';
  if(a)html+='<section class="panel config"><button class="setting" data-act="mix" role="switch" aria-checked="'+random+'">보기 순서 섞기<span class="toggle"></span></button></section>';
- html+=n?b('start',terms[term]+' '+n+'문제 '+(r?'새로 시작':'시작')+' '+arrow):'<p class="smallnote">다른 유형을 선택해 주세요.</p>';
+ html+=n?b('start',terms[term]+' '+(only?forms[only]+' ':'')+n+'문제 '+(r?'새로 시작':'시작')+' '+arrow):'<p class="smallnote">다른 유형을 선택해 주세요.</p>';
  if(old)html+=b('last','최근 결과 · '+old.name+' '+points(old)+'점','secondary');
  draw(html+'<p class="foot">시공학2027a · 원문 답안 기준<br>풀이 기록은 이 브라우저에 저장됩니다.</p>',top)
 }
